@@ -126,7 +126,7 @@ class AuthService:
         if "visit" in payload:
             visit = await Visit.get_by_id(payload["visit"])
             if not visit or not await VisitService.works(
-                project, user.id, payload["jti"]
+                project, user.id, payload["jti"], visit
             ):
                 raise CredentialsException()
             return Login(user, payload["jti"], 0, visit, int(payload["exp"]))

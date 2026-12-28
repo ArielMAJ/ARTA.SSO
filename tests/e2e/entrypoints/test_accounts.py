@@ -14,6 +14,7 @@ from src.database.models.user_types import UserType
 from src.database.models.users import User
 from src.database.models.visits import Visit
 from src.services import visit_service
+from src.services.project_service import who_of
 from src.utils import redis_client
 from src.utils.enums import UserTypeEnum
 from src.utils.rate_limits import WRONG_KEYS
@@ -314,7 +315,33 @@ async def test_a_visit_ends_with_the_switch_and_with_the_logins(
         assert (await shop.ask("GET", "/user/me", token)).status_code == 200
         await end()
         assert (await shop.ask("GET", "/user/me", token)).status_code == 401
+        [newest, *_] = (await whole(office, ana))["visits"]
+        assert newest["ended_at"] is not None
         await allow(office, ada)
+        # Neither when the app allows visits again
+        assert (await shop.ask("GET", "/user/me", token)).status_code == 401
+
+
+async def test_a_code_that_waits_ends_with_the_switch(office, shop, ada, ana):
+    await allow(office, ada)
+    code = (await begin(office, ana, ada)).json()["code"]
+    await allow(office, ada, False)
+    await allow(office, ada)
+    late = await shop.ask("POST", "/auth/visit", json={"code": code})
+    assert late.status_code == 400
+
+
+async def test_who_opens_it_has_to_be_able_to_log_in(office, shop, ada, ana, look):
+    token = await look()
+    code = (await begin(office, ana, ada)).json()["code"]
+    async with db(commit_on_exit=True):
+        visitor = await who_of(ada)
+        await visitor.update(is_blocked=True)
+    assert (await shop.ask("GET", "/user/me", token)).status_code == 401
+    waited = await shop.ask("POST", "/auth/visit", json={"code": code})
+    assert waited.status_code == 400
+    refused = await begin(office, ana, ada)
+    assert refused.json()["detail"][0]["type"] == "visitor"
 
 
 async def test_the_mark_can_not_be_taken_away(shop, look, email):

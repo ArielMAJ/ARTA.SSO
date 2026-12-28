@@ -12,6 +12,7 @@ from src.configs.projects import LoginMethod, WhoEnters
 from src.database.models.app_changes import AppChange
 from src.database.models.apps import App, AppKey
 from src.database.models.users import User
+from src.database.models.visits import Visit
 from src.schemas.projects import (
     Access,
     AccountOut,
@@ -30,6 +31,7 @@ from src.services.access_service import (
 )
 from src.services.app_service import WITH_REDIRECT, AppService, WrongApp, ready
 from src.services.session_service import SessionService
+from src.services.visit_service import VisitService
 
 MOST_KEYS = 5
 NEWEST = 20
@@ -133,6 +135,8 @@ class ProjectService:
     async def allow_visits(app: App, allows: bool, by: str) -> None:
         if app.allows_visits != allows:
             await app.update(allows_visits=allows)
+            if not allows:
+                await VisitService.end_all(Visit.app_id == app.id)
             await remember(app, by, "visits_on" if allows else "visits_off")
 
     @staticmethod

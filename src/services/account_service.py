@@ -6,6 +6,7 @@ from sqlalchemy import func, or_, select
 from src.configs.projects import Project
 from src.database.models.apps import App
 from src.database.models.users import User
+from src.database.models.visits import Visit
 from src.schemas.accounts import AccountChange, FoundAccount, SearchIn, WholeAccount
 from src.services.access_service import clean_emails
 from src.services.app_service import WrongApp
@@ -119,7 +120,7 @@ class AccountService:
         app: App, user: User, by: str, reason: str, can_change: bool
     ) -> str:
         visitor = await who_of(by)
-        if not visitor:
+        if not visitor or not visitor.can_enter:
             raise WrongApp("visitor", "Only an ARTA account opens it")
         if not app.allows_visits or not app.is_active:
             raise WrongApp("visits_off", "It is off in this app")
@@ -133,6 +134,7 @@ class AccountService:
 async def _end(user: User) -> None:
     """Every login, and the visits too."""
     await user.update(session_version=user.session_version + 1)
+    await VisitService.end_all(Visit.user_id == user.id)
 
 
 def _found(user: User, app: App) -> FoundAccount:

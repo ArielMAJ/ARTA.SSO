@@ -13,7 +13,7 @@ from typing import Any
 import jwt
 from fastapi_async_sqlalchemy import db
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select, update
 
 from src.configs.envs import Config
 from src.configs.projects import Project
@@ -81,6 +81,7 @@ class VisitService:
         user = await User.get_by_id(visit.user_id) if visit else None
         if (
             not user
+            or not await VisitService.goes_on(visit)
             or not user.can_enter
             or not AccessService.can_enter(project, user.email)
         ):
@@ -112,9 +113,19 @@ class VisitService:
         return token, expires_at
 
     @staticmethod
-    async def works(project: Project, user_id: int, login_id: str) -> bool:
+    async def goes_on(visit: Visit) -> bool:
+        """Nothing ended it, and who opened it can still log in."""
+        if visit.ended_at or not visit.visitor_id:
+            return False
+        visitor = await User.get_by_id(visit.visitor_id)
+        return bool(visitor and visitor.can_enter)
+
+    @staticmethod
+    async def works(
+        project: Project, user_id: int, login_id: str, visit: Visit
+    ) -> bool:
         """It isn't renewed: it ends on time even when it is in use."""
-        if not project.allows_visits:
+        if not project.allows_visits or not await VisitService.goes_on(visit):
             return False
         kept = await _ask(lambda redis: redis.get(_place(project, login_id)))
         return kept == str(user_id)
@@ -123,6 +134,18 @@ class VisitService:
     async def end(project: Project, login_id: str, visit: Visit) -> None:
         await _ask(lambda redis: redis.delete(_place(project, login_id)))
         await visit.update(ended_at=datetime.now(timezone.utc))
+
+    @staticmethod
+    async def end_all(which: ColumnElement[bool]) -> None:
+        """For good, so that turning something on again doesn't bring them back. The ones
+        that were not opened yet too. What the time already ended stays as it is."""
+        now = datetime.now(timezone.utc)
+        recent = Visit.created_at > now - timedelta(minutes=VISIT_MINUTES + 5)
+        await db.session.execute(
+            update(Visit)
+            .where(which, Visit.ended_at.is_(None), recent)
+            .values(ended_at=now)
+        )
 
     @staticmethod
     async def of(user: User) -> list[VisitOut]:

@@ -132,7 +132,7 @@ sequenceDiagram
     SSO-->>App: the user, and who is looking
 ```
 
-A visit isn't a login of the user: it doesn't end theirs, isn't counted in who is online, and isn't renewed by use. `get_current_login` refuses it, so what changes an account is closed to visits unless it asks for `get_any_login`. It ends with the button, the time, the switch of the app, or when the logins of the user end.
+A visit isn't a login of the user: it doesn't end theirs, isn't counted in who is online, and isn't renewed by use. `get_current_login` refuses it, so what changes an account is closed to visits unless it asks for `get_any_login`. It ends with the button, the time, the switch of the app, or when the logins of the user end, and never comes back after that. It also ends when the ARTA account of who opened it is blocked or deleted.
 
 ### With the ARTA account, in another app
 
