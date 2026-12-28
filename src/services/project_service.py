@@ -61,6 +61,7 @@ class ProjectService:
                     max_accounts=app.max_accounts,
                     max_online=app.max_online,
                 ),
+                allows_visits=app.allows_visits,
                 accounts=accounts[app.id],
                 online=await SessionService.online(app.as_project()),
                 keys=[_key(key) for key in keys.get(app.id, [])],
@@ -94,7 +95,7 @@ class ProjectService:
         app, key = await AppService.register(
             new.id, new.name, new.url, [LoginMethod.PASSWORD.value]
         )
-        await _remember(app, new.by, "created")
+        await remember(app, new.by, "created")
         return await _new_key(app, key)
 
     @staticmethod
@@ -114,26 +115,32 @@ class ProjectService:
         )
         await AppService.set_methods(app.slug, new.methods)
         if methods != app.login_methods:
-            await _remember(app, new.by, "methods", ", ".join(app.login_methods))
+            await remember(app, new.by, "methods", ", ".join(app.login_methods))
         if details != (app.name, app.app_url, app.redirect_uris, app.login_url):
-            await _remember(app, new.by, "details", app.app_url)
+            await remember(app, new.by, "details", app.app_url)
         if any(getattr(app, name) != value for name, value in access.items()):
             await app.update(**access)
-            await _remember(app, new.by, "access")
+            await remember(app, new.by, "access")
             await _give_places_back(app)
 
     @staticmethod
     async def turn(app: App, is_active: bool, by: str) -> None:
         if app.is_active != is_active:
             await app.update(is_active=is_active)
-            await _remember(app, by, "on" if is_active else "off")
+            await remember(app, by, "on" if is_active else "off")
+
+    @staticmethod
+    async def allow_visits(app: App, allows: bool, by: str) -> None:
+        if app.allows_visits != allows:
+            await app.update(allows_visits=allows)
+            await remember(app, by, "visits_on" if allows else "visits_off")
 
     @staticmethod
     async def add_key(app: App, by: str) -> NewKeyOut:
         if len(await AppKey.get_all(AppKey.app_id == app.id)) >= MOST_KEYS:
             raise WrongApp("keys", f"An app has at most {MOST_KEYS} keys")
         key = await AppService.new_key(app)
-        await _remember(app, by, "key_added")
+        await remember(app, by, "key_added")
         return await _new_key(app, key)
 
     @staticmethod
@@ -146,7 +153,7 @@ class ProjectService:
         if len(keys) == 1:
             raise WrongApp("last_key", "Create another key first")
         await found.delete()
-        await _remember(app, by, "key_removed", f"{found.created_at:%Y-%m-%d}")
+        await remember(app, by, "key_removed", f"{found.created_at:%Y-%m-%d}")
         return True
 
     @staticmethod
@@ -207,13 +214,18 @@ async def _new_key(app: App, key: str) -> NewKeyOut:
     return NewKeyOut(**_key(made).model_dump(), key=key)
 
 
-async def _remember(app: App, by: str, what: str, detail: str = "") -> None:
+async def who_of(by: str) -> User | None:
+    """Only an ARTA account manages the apps, never one of an app."""
     try:
         public_id = UUID(by.removeprefix("arta:"))
     except ValueError:
-        public_id = None
-    user = await User.get(public_id=public_id) if public_id else None
-    # Only an ARTA account manages the apps, never one of an app
-    who = user.id if user and user.app_id is None else None
+        return None
+    user = await User.get(public_id=public_id)
+    return user if user and user.app_id is None else None
+
+
+async def remember(app: App, by: str, what: str, detail: str = "") -> None:
+    user = await who_of(by)
+    who = user.id if user else None
     await AppChange.new(app_id=app.id, user_id=who, what=what, detail=detail[:255])
     await db.session.flush()

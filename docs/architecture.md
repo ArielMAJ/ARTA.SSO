@@ -108,6 +108,32 @@ sequenceDiagram
 
 Checking and renewing is one operation in Redis, so what ended doesn't come back. Without Redis nobody gets in (503).
 
+### Opening an app as one of its users
+
+```mermaid
+sequenceDiagram
+    actor Admin as Who takes care of the platform
+    participant Office as ARTA.Backoffice.API
+    participant SSO as ARTA.SSO
+    participant Redis
+    participant App as Server of the app
+    Admin->>Office: open as this user, and why
+    Office->>SSO: POST /projects/{app}/accounts/{id}/visits
+    SSO->>SSO: is it on in this app? can the user log in?
+    SSO->>SSO: writes the visit: who, as whom and why
+    SSO->>Redis: a code, for 1 minute
+    SSO-->>Office: the code
+    Office-->>Admin: opens the app, with the code after the "#"
+    Admin->>App: the code
+    App->>SSO: POST /auth/visit, with the key of the app
+    SSO->>Redis: takes the code, and starts the visit, for 30 minutes
+    SSO-->>App: a token with the mark of the visit
+    App->>SSO: whose token is this?
+    SSO-->>App: the user, and who is looking
+```
+
+A visit isn't a login of the user: it doesn't end theirs, isn't counted in who is online, and isn't renewed by use. `get_current_login` refuses it, so what changes an account is closed to visits unless it asks for `get_any_login`. It ends with the button, the time, the switch of the app, or when the logins of the user end.
+
 ### With the ARTA account, in another app
 
 ```mermaid

@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, ForeignKey, Integer, String, text
+from sqlalchemy import Boolean, ForeignKey, Integer, String, false, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from typing_extensions import Self
@@ -40,6 +40,10 @@ class App(ModelBase):
     allowed_emails: Mapped[list[str]] = mapped_column(
         JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False
     )
+    allows_visits: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    """If who takes care of the platform can open it as one of its users"""
     max_accounts: Mapped[int | None] = mapped_column(Integer, nullable=True)
     max_online: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
@@ -64,6 +68,7 @@ class App(ModelBase):
             allowed_emails=frozenset(self.allowed_emails),
             max_accounts=self.max_accounts,
             max_online=self.max_online,
+            allows_visits=self.allows_visits,
         )
 
 

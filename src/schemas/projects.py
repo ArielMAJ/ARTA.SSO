@@ -89,6 +89,7 @@ class ProjectOut(BaseModel):
     redirects: list[str]
     login_url: str
     access: Access
+    allows_visits: bool
     accounts: int
     online: int
     """People with a login that works now"""

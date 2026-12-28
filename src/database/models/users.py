@@ -23,6 +23,9 @@ class User(ModelBase):
     is_email_sent = None
     """Only while it is created, and not saved: if the first email went out"""
 
+    visit = None
+    """Only in a login of who takes care of the platform, and not saved"""
+
     app_id: Mapped[Union[int, None]] = mapped_column(
         ForeignKey("apps.id"), nullable=True, index=True
     )

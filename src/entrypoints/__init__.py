@@ -2,6 +2,7 @@ from fastapi import Depends
 from fastapi.routing import APIRouter
 
 from src.entrypoints import (
+    accounts,
     alerts,
     auth,
     external,
@@ -42,6 +43,12 @@ router.include_router(
     projects.router,
     prefix="/projects",
     tags=["Apps, for the backoffice"],
+    dependencies=[Depends(requests_limit_dependency)],
+)
+router.include_router(
+    accounts.router,
+    prefix="/projects",
+    tags=["Accounts of the apps, for the backoffice"],
     dependencies=[Depends(requests_limit_dependency)],
 )
 router.include_router(

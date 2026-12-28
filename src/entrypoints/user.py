@@ -10,15 +10,18 @@ from src.exceptions.http_exceptions import (
 from src.schemas.user import (
     EmailsIn,
     LanguagesOut,
+    MeOut,
     PasswordConfirmation,
     UserOut,
     UserRegister,
     UserRegistered,
     UserUpdate,
+    VisitMark,
 )
-from src.services.auth import AuthService
+from src.services.auth import AuthService, Login
 from src.services.signup_service import SignupService
 from src.services.user_service import UserService
+from src.services.visit_service import names_of
 from src.utils.auth_util import verify_password_of
 from src.utils.languages import CurrentLanguage
 from src.utils.projects import CurrentProject, OwnLoginProject
@@ -51,18 +54,28 @@ async def get_users(
     return await UserService(project).get_all()
 
 
-@router.get("/me", response_model=UserOut)
+@router.get("/me", response_model=MeOut)
 async def read_user_me(
     project: CurrentProject,
-    current_user: Annotated[User, Depends(AuthService.get_current_active_user)],
+    login: Annotated[Login, Depends(AuthService.get_any_login)],
     language: CurrentLanguage,
 ):
     """
     Retrieve the currently authenticated user by Bearer token. With `Accept-Language`,
     also keeps the language for the emails of this person.
     """
+    current_user = login.user
     if not current_user.can_read_own:
         raise InvalidPermissionLevelException()
+    if login.visit:
+        # The language is of who is looking
+        names = await names_of({login.visit.visitor_id})
+        current_user.visit = VisitMark(
+            by=names.get(login.visit.visitor_id, ""),
+            can_change=login.visit.can_change,
+            ends_at=login.ends_at,
+        )
+        return current_user
     await UserService(project).remember_language(current_user, language)
     return current_user
 
@@ -70,7 +83,7 @@ async def read_user_me(
 @router.post("/languages", response_model=LanguagesOut)
 async def get_languages(
     project: CurrentProject,
-    _: Annotated[User, Depends(AuthService.get_current_active_user)],
+    _: Annotated[Login, Depends(AuthService.get_any_login)],
     people: EmailsIn,
 ):
     """To write to each person in their language. Only with a login."""
