@@ -189,6 +189,40 @@ Only the site has the keys of Google, Apple and GitHub, and what they answer nev
 token, and the site asks it who the person is, once. Apple answers with a form of its own site, so
 that is the only form from outside that is accepted, and only with the cookie.
 
+### Programs that act for a person
+
+An assistant that uses MCP, for example. The server of the app speaks OAuth 2.1 with the program and shows the page, and
+what decides is here, in `/connections`.
+
+```mermaid
+sequenceDiagram
+    actor Person
+    participant Program
+    participant App as Server of the app
+    participant SSO as ARTA.SSO
+    Program->>App: who I am, and where I send people back to
+    App->>SSO: POST /connections/clients
+    Program->>App: wants to act for someone, with a challenge
+    App->>SSO: POST /connections/requests
+    App-->>Person: a page: this program, that goes to this site, wants this
+    Person->>App: yes, only to look
+    App->>SSO: POST /connections/requests/answer, with the login of the person
+    SSO-->>App: a code that works once, for 1 minute
+    Person->>Program: goes back, with the code
+    Program->>App: the code, and what solves the challenge
+    App->>SSO: POST /connections/tokens
+    SSO-->>Program: a token for 1 hour, and another to renew it
+    loop each request
+        Program->>App: something, with the token
+        App->>SSO: GET /connections/who
+        SSO-->>App: the person as they are now, and if it can change things
+    end
+```
+
+It isn't a login: it doesn't end the one of the person, isn't counted in who is online, and opens nothing of this service.
+It ends when the person ends it, after 60 days without use, when the account is blocked or leaves the list of who gets in, and
+with whatever ends every login, such as another password. A visit can't connect a program.
+
 ### Codes
 
 A code used twice means that someone else has it, so what it opened stops working. Another browser can't go on with a login
@@ -209,6 +243,8 @@ erDiagram
     apps ||--o{ identities : "in this app"
     apps ||--o{ app_changes : "what the backoffice changed"
     users |o--o{ app_changes : did
+    users ||--o{ connections : agreed
+    connection_clients ||--o{ connections : "acts in"
 ```
 
 | Name in Redis | What it is |
@@ -220,6 +256,7 @@ erDiagram
 | `login:external:{hash}` | An app that waits for Google, Apple or GitHub, for 10 minutes |
 | `login:someone:{hash}` | Who Google, Apple or GitHub said that it is, for 1 minute |
 | `login:ticket:{hash}` | An account of ARTA, Google, Apple or GitHub that waits for the password of the account of the app, for 10 minutes |
+| `login:connection-request:{hash}`, `login:connection-code:{hash}` | A program that waits for the answer of a person, for 15 minutes, and what the answer is worth, for 1 minute |
 | `login:access:{hash}` | Lets an app ask who the person is, for 10 minutes |
 
 `signing_keys` has the private keys encrypted with a key that comes from `SECRET_KEY`. If it changes, new ones are made.

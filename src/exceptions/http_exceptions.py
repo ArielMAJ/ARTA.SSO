@@ -241,3 +241,13 @@ class NotLetInException(HTTPException):
             status_code=status.HTTP_403_FORBIDDEN,
             detail=[{"type": str(why), "msg": "This app doesn't let this account in."}],
         )
+
+
+class ConnectionRefusedException(HTTPException):
+    """A program that wants to act for a person. The type has the name of OAuth 2.1."""
+
+    def __init__(self, why: str, status_code: int = status.HTTP_400_BAD_REQUEST):
+        super().__init__(
+            status_code=status_code,
+            detail=[{"type": why, "msg": "This connection doesn't work."}],
+        )

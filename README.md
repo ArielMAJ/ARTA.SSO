@@ -203,6 +203,21 @@ The addresses to register there, with `SITE_URL` in the beginning, are `/externa
 - An address that isn't of Google, nor of a company there, begins without being confirmed, as it could be of someone else by now. The same goes for every address that comes from GitHub.
 - A person can have more than one of them in the same account.
 
+### Programs that act for a person
+
+An app can let assistants, such as Claude, act for its people with their permission. The server of the app speaks OAuth 2.1 with them, and uses `/connections` here:
+
+| Endpoint | What it does |
+|---|---|
+| `POST /connections/clients` | The program says its name and where it sends people back to |
+| `POST /connections/requests` | It wants to act for someone. Answers a secret for the page of the app |
+| `POST /connections/requests/show`, `/answer` | What the page shows, and what the person decides, with their login |
+| `POST /connections/tokens`, `/tokens/refresh`, `/tokens/revoke` | Changes the code for the tokens, renews them, and ends it |
+| `GET /connections/who` | Who the program acts for, now, and if it can change things. In every request |
+| `GET /connections`, `DELETE /connections/{id}` | For the person to see and end them |
+
+What a token opens is up to the app. Here it opens nothing.
+
 ## Projects in the settings
 
 The way from before the apps, which still works. Use an app for new ones.
