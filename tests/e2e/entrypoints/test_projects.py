@@ -10,6 +10,7 @@ from src.configs.projects import hash_key
 from src.database.models.apps import App
 from src.database.models.user_types import UserType
 from src.database.models.users import User
+from src.utils import redis_client
 from src.utils.enums import UserTypeEnum
 from tests.e2e.entrypoints.test_apps import Caller, apps, database
 from tests.e2e.entrypoints.test_apps import email
@@ -37,7 +38,8 @@ async def office(client, apps, monkeypatch) -> Caller:
 
 @pytest.fixture
 async def shop(office) -> Caller:
-    """A new app, with its own key."""
+    """A new app, with its own key, and without who was logged in to the one of before."""
+    await redis_client.ask(lambda redis: redis.delete("login:online:shop"))
     given = {"id": "shop", "name": "Shop", "url": SITE, "by": "arta:nobody"}
     made = await office.ask("POST", "/projects", json=given)
     assert made.status_code == 201
