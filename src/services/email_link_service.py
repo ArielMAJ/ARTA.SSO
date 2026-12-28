@@ -103,6 +103,15 @@ class EmailLinkService:
         await asyncio.sleep(max(0, ANSWER_AFTER_SECONDS - (time.monotonic() - started)))
 
     @classmethod
+    async def send_reset(cls, project: Project, user: User) -> None:
+        """Asked in the backoffice, which knows that the account exists."""
+        try:
+            await cls._send_link(project, user, "reset", None, "")
+        except EmailNotSentException:
+            await end_wait(RESET, f"{project.id} {user.email}")
+            raise
+
+    @classmethod
     async def reset(
         cls,
         project: Project,

@@ -112,6 +112,16 @@ The refusals are a 403, with `registration_closed`, `not_invited`, `accounts_ful
 
 [ARTA.Backoffice](https://github.com/ArielMAJ/ARTA.Backoffice.WEB) creates and changes the apps too, by `/projects`. It has a key that no app has, and here there is only its SHA-256, in `ADMIN_KEYS_SHA256`. Without it, nobody gets in there. Whoever has that key changes every app, so only the server of the backoffice does.
 
+The backoffice also finds the accounts of every app, changes their name and email, blocks them, ends their logins and sends a link for another password (`/projects/accounts/search` and `/projects/{app}/accounts/{id}`).
+
+**Opening an app as one of its users**, to help them, is off in each app until it is turned on there. The backoffice says who opens it, why, and if they can change something, and gets a code that works once, for a minute. The server of the app changes it for a login in `POST /auth/visit`. Then `/user/me` has `visit`, with who is looking, `can_change` and `ends_at`. The app has to:
+
+- show it all the time, with a way to end it (`/auth/logout`);
+- refuse every change when `can_change` is false, in its server;
+- never let a visit do what only the user can, such as paying or giving access to others.
+
+It ends in 30 minutes, also when it is in use, and the login of the user goes on. Here a visit never changes the account, whatever `can_change` says. Each one is kept, with who, why and when.
+
 The list of apps of the ARTA account shows it apart, and only to the accounts in `ADMIN_IDS`, the same ids as in the server of the backoffice. Without them, nobody sees it there. It only hides the link: who gets in is decided by the backoffice.
 
 ## The site of the ARTA account

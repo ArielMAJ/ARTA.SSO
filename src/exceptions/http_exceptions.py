@@ -46,6 +46,16 @@ class CredentialsException(HTTPException):
         )
 
 
+class VisitException(HTTPException):
+    """Who opened the app as someone else can't touch the account of that person."""
+
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=[{"type": "visit", "msg": "Only the user can do this."}],
+        )
+
+
 class LoggedInElsewhereException(HTTPException):
     def __init__(self):
         super().__init__(

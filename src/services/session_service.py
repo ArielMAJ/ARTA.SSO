@@ -125,6 +125,12 @@ class SessionService:
         )
 
     @staticmethod
+    async def is_online(project: Project, user_id: int) -> bool:
+        place = _online(project)
+        ends_at = await _ask(lambda redis: redis.zscore(place, user_id))
+        return bool(ends_at and ends_at > time())
+
+    @staticmethod
     async def who_is_online(project: Project) -> list[int]:
         found = await _ask(lambda redis: redis.zrange(_online(project), 0, -1))
         return [int(user_id) for user_id in found]

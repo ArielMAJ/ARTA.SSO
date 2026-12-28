@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated
 
 from pydantic import BaseModel, EmailStr, Field, field_serializer, field_validator
@@ -94,6 +95,14 @@ class UserRegister(UserCreate):
     )
 
 
+class VisitMark(BaseModel):
+    """Who is looking isn't the user, but who takes care of the platform"""
+
+    by: str
+    can_change: bool
+    ends_at: datetime
+
+
 class UserOut(BaseDBSchema):
     name: str
     email: str
@@ -101,6 +110,10 @@ class UserOut(BaseDBSchema):
     language: str | None = Field(
         None, description="The last one that the person used, in any project"
     )
+
+
+class MeOut(UserOut):
+    visit: VisitMark | None = None
 
 
 class UserRegistered(UserOut):
