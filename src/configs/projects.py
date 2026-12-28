@@ -57,6 +57,8 @@ class Project(BaseModel, frozen=True, extra="forbid", hide_input_in_errors=True)
     max_accounts: int | None = Field(None, ge=0)
     max_online: int | None = Field(None, ge=1)
     """People with a login that works, at the same time"""
+    allows_visits: bool = False
+    """If who takes care of the platform can open it as one of its users"""
     name: str = ""
     """As people see it"""
     app_url: str = ""

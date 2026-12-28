@@ -7,6 +7,7 @@ from src.configs.envs import Config
 from src.configs.projects import LoginMethod, WhoEnters, WhoRegisters
 from src.database.models.users import User
 from src.exceptions.http_exceptions import CredentialsException
+from src.schemas.accounts import CodeIn
 from src.schemas.auth import (
     EmailIn,
     LinkToken,
@@ -20,6 +21,7 @@ from src.services.access_service import AccessService
 from src.services.auth import AuthService, Login
 from src.services.email_link_service import EmailLinkService
 from src.services.session_service import SessionService
+from src.services.visit_service import VisitService
 from src.utils.enums import UserPermissionsEnum
 from src.utils.languages import CurrentLanguage
 from src.utils.projects import CurrentProject, OwnLoginProject
@@ -82,12 +84,21 @@ async def get_login_methods(project: CurrentProject) -> LoginMethodsOut:
     )
 
 
+@router.post("/visit", response_model=Token)
+async def open_visit(project: CurrentProject, given: CodeIn) -> Token:
+    """Who takes care of the platform opens the app as one of its users."""
+    access_token, expires_at = await VisitService.open(project, given.code)
+    return Token(access_token=access_token, token_type="bearer", expires_at=expires_at)
+
+
 @router.post("/logout", status_code=204)
 async def log_out(
     project: CurrentProject,
-    login: Annotated[Login, Depends(AuthService.get_current_login)],
+    login: Annotated[Login, Depends(AuthService.get_any_login)],
 ) -> None:
     """The token stops working, wherever there is a copy of it."""
+    if login.visit:
+        return await VisitService.end(project, login.id, login.visit)
     await SessionService.end(project, login.user.id, login.id)
 
 

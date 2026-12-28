@@ -48,8 +48,18 @@ async def _known(project: str) -> App:
 Known = Annotated[App, Depends(_known)]
 
 
-def _refused(wrong: WrongApp) -> HTTPException:
-    is_conflict = wrong.what in ("exists", "first", "keys", "last_key")
+def refused(wrong: WrongApp) -> HTTPException:
+    is_conflict = wrong.what in (
+        "exists",
+        "first",
+        "keys",
+        "last_key",
+        "email_in_use",
+        "no_link",
+        "visitor",
+        "visits_off",
+        "blocked",
+    )
     return HTTPException(
         status.HTTP_409_CONFLICT
         if is_conflict
@@ -69,7 +79,7 @@ async def add_project(new: ProjectIn) -> NewKeyOut:
     try:
         return await ProjectService.add(new)
     except WrongApp as wrong:
-        raise _refused(wrong) from None
+        raise refused(wrong) from None
 
 
 @router.put("/{project}", status_code=204)
@@ -77,7 +87,7 @@ async def change_project(app: Known, new: ProjectChange) -> None:
     try:
         await ProjectService.change(app, new)
     except WrongApp as wrong:
-        raise _refused(wrong) from None
+        raise refused(wrong) from None
 
 
 @router.put("/{project}/active", status_code=204)
@@ -104,7 +114,7 @@ async def add_key(app: Known, new: ByIn) -> NewKeyOut:
     try:
         return await ProjectService.add_key(app, new.by)
     except WrongApp as wrong:
-        raise _refused(wrong) from None
+        raise refused(wrong) from None
 
 
 @router.post("/{project}/keys/{key_id}/revoke", status_code=204)
@@ -114,4 +124,4 @@ async def revoke_key(app: Known, key_id: int, by: ByIn) -> None:
         if not await ProjectService.revoke_key(app, key_id, by.by):
             raise NotFoundException(App)
     except WrongApp as wrong:
-        raise _refused(wrong) from None
+        raise refused(wrong) from None

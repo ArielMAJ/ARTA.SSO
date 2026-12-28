@@ -11,13 +11,16 @@ from loguru import logger
 from src.configs.envs import Config
 from src.configs.projects import Project
 from src.database.models.users import User
+from src.database.models.visits import Visit
 from src.exceptions.http_exceptions import (
     CredentialsException,
     InvalidPermissionLevelException,
     LoggedInElsewhereException,
+    VisitException,
 )
 from src.services.access_service import AccessService
 from src.services.session_service import SessionService, SessionState
+from src.services.visit_service import VisitService
 from src.utils.auth_util import (
     get_password_hash,
     needs_new_hash,
@@ -35,6 +38,9 @@ class Login:
     id: str
     started_at: int
     """In seconds, for the apps that ask for a recent login"""
+    visit: Visit | None = None
+    """When it is who takes care of the platform, looking as this user"""
+    ends_at: int = 0
 
 
 class AuthService:
@@ -77,6 +83,18 @@ class AuthService:
         project: CurrentProject,
         token: Annotated[str, Depends(oauth2_scheme)],
     ) -> Login:
+        """Of the user, and not of who opened the app as them."""
+        login = await AuthService.login_of(project, token)
+        if login.visit:
+            raise VisitException()
+        return login
+
+    @staticmethod
+    async def get_any_login(
+        project: CurrentProject,
+        token: Annotated[str, Depends(oauth2_scheme)],
+    ) -> Login:
+        """Also of a visit. Only for what doesn't change the account."""
         return await AuthService.login_of(project, token)
 
     @staticmethod
@@ -105,6 +123,13 @@ class AuthService:
         # Whoever leaves the list also leaves the app
         if not AccessService.can_enter(project, user.email):
             raise CredentialsException()
+        if "visit" in payload:
+            visit = await Visit.get_by_id(payload["visit"])
+            if not visit or not await VisitService.works(
+                project, user.id, payload["jti"], visit
+            ):
+                raise CredentialsException()
+            return Login(user, payload["jti"], 0, visit, int(payload["exp"]))
         # Last, so that only who could get in keeps the login going
         state = await SessionService.use(project, user.id, payload["jti"])
         if state is SessionState.REPLACED:

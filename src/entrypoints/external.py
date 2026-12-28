@@ -14,7 +14,7 @@ from src.schemas.external import (
     ExternalProof,
     ExternalTicket,
 )
-from src.services.auth import AuthService
+from src.services.auth import AuthService, Login
 from src.services.external_service import ExternalService
 from src.services.signup_service import SignupService
 from src.utils.projects import CurrentProject
@@ -42,7 +42,7 @@ async def open_with(
     current = None
     kind, _, token = authorization.partition(" ")
     if kind.lower() == "bearer":
-        current = (await AuthService.login_of(project, token)).user
+        current = (await AuthService.get_current_login(project, token)).user
     opened = await ExternalService(project).open(
         given.code, given.code_verifier, given.redirect_uri, current
     )
@@ -90,7 +90,10 @@ async def connect(project: CurrentProject, given: ExternalProof) -> ExternalOpen
 
 
 @router.get("")
-async def show(user: CurrentUser) -> ExternalLogins:
+async def show(
+    login: Annotated[Login, Depends(AuthService.get_any_login)],
+) -> ExternalLogins:
+    user = login.user
     return ExternalLogins(
         providers=await ExternalService.providers_of(user),
         has_password=user.has_password,

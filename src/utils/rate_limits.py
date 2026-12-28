@@ -117,6 +117,8 @@ CONFIRMATION = RateLimit(5, 60 * 60, name="confirmation")
 """One person asking for another link to confirm the email"""
 EMAIL_WAIT = RateLimit(1, Config.EMAIL_WAIT_SECONDS or 1, name="email-wait")
 """Between two emails of the same kind that someone asks for"""
+VISITS = RateLimit(30, 60 * 60, name="visits")
+"""Apps that one person of the platform opens as someone else"""
 SITE_TRIES = RateLimit(60, 15 * 60, name="site-tries")
 """Forms of the site that one address sends"""
 SITE_ACCOUNTS = RateLimit(30, 60 * 60, name="site-accounts")
