@@ -5,6 +5,7 @@ from src.entrypoints import (
     accounts,
     alerts,
     auth,
+    connections,
     external,
     monitoring,
     projects,
@@ -37,6 +38,12 @@ router.include_router(
     external.router,
     prefix="/auth/external",
     tags=["External logins"],
+    dependencies=[Depends(requests_limit_dependency), Depends(project_dependency)],
+)
+router.include_router(
+    connections.router,
+    prefix="/connections",
+    tags=["Programs that act for a person"],
     dependencies=[Depends(requests_limit_dependency), Depends(project_dependency)],
 )
 router.include_router(

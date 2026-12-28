@@ -131,6 +131,8 @@ SERVERS = RateLimit(3000)
 """Requests that the servers of the apps make to the site, by address"""
 REQUESTS = RateLimit(600)
 """Requests of one session, or of one address without a session"""
+CLIENTS = RateLimit(200, 60 * 60, name="clients")
+"""Programs that say who they are to one project, whoever they are"""
 WRONG_KEYS = RateLimit(60)
 """Requests of one address with the key of no project"""
 
