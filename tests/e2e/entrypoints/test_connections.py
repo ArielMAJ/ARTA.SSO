@@ -166,8 +166,8 @@ async def test_a_question_is_answered_once_and_only_with_a_login(claude, person)
 
 
 async def test_a_code_needs_who_began_and_the_same_place(
-    claude, person, apps
-):  # noqa: F811
+    claude, person, apps  # noqa: F811
+):
     await claude.register()
     other = Program(claude.app)
     await other.register()
@@ -342,8 +342,8 @@ async def test_it_only_goes_back_to_where_it_said(claude):
 
 
 async def test_a_program_of_the_computer_can_change_its_port(
-    apps, person
-):  # noqa: F811
+    apps, person  # noqa: F811
+):
     here = Program(apps[0], "http://localhost:51234/callback")
     await here.register("http://localhost:1000/callback", "cursor://anysphere/cb")
     assert (await here.ask()).status_code == 201
