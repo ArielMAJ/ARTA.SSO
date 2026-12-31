@@ -108,6 +108,15 @@
         ]
       },
       {
+        "title": "Rosto, digital ou código do aparelho",
+        "text": [],
+        "list": [
+          "Se você ativar esta opção em uma aplicação, seu aparelho cria uma chave para ela. Mantemos apenas a parte pública, que não abre nada, com o tipo de aparelho e quando foi usada.",
+          "Seu rosto e sua digital nunca saem do aparelho. Recebemos apenas a confirmação.",
+          "Isso é excluído com a conta ou quando você remove o aparelho nela."
+        ]
+      },
+      {
         "title": "No seu navegador",
         "text": [
           "Usamos apenas cookies estritamente necessários: um para sua sessão, um para seu idioma e um enquanto uma aplicação aguarda seu acesso. A preferência de modo claro ou escuro fica armazenada no seu navegador."
@@ -147,7 +156,7 @@
     ],
     "contact_title": "Contato",
     "contact_text": "Para dúvidas sobre seus dados ou esta política:",
-    "updated": "Última atualização em 25 de dezembro de 2026."
+    "updated": "Última atualização em 31 de dezembro de 2026."
   },
   "errors": {
     "credentials": "E-mail ou senha inválidos.",
