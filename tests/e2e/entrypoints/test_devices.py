@@ -11,7 +11,7 @@ from src.utils import redis_client
 from tests.e2e.entrypoints.test_apps import PASSWORD, Caller, apps, database, email
 from tests.e2e.entrypoints.test_projects import WHAT, found, office, shop
 
-__all__ = ["apps", "database", "email", "office", "shop"]
+__all__ = ["apps", "database", "email", "office", "pytestmark", "shop"]
 pytestmark = pytest.mark.anyio
 
 IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_2) Version/26.2 Mobile Safari/604.1"
