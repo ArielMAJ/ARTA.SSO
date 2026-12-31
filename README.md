@@ -248,6 +248,9 @@ The token says who the person is, and Redis (`REDIS_URL`) says in every request 
 
 - When it ended because of a new one, the answer is a 401 with `"type": "replaced"`, so that the app can say why.
 - `POST /auth/logout` ends it. A new password, a new email and deleting the account end the logins of every project.
+- `GET /auth/logins` says where the account is open in that project: the device and the place that its server said when logging in (`X-Person-Device` and `X-Person-Location`), when it began and when it was last used. The address of the connection isn't kept. `DELETE /auth/logins/{id}` ends one, and `POST /auth/logins/end` every other one, or all with `{"this_too": true}`. Who opens the app as someone else can't use them.
+- An account has at most 20 logins in a project that allows many. One more ends the one that is unused for longer.
+- The backoffice changes how long the logins of each app last (from 5 minutes to 90 days without use, and at most a year), and if an account can have many. The time without use counts from the next request of each login, and the longest one only for the next logins. Changing between one login and many ends all the logins of that app, once.
 - Redis also counts the tries, so the limits are the same for any number of instances. Between two emails of the same kind that someone asks for there is at least one minute (`EMAIL_WAIT_SECONDS`), except when the last one could not be sent. The answer is a 429 with `"type": "email_too_soon"` and `Retry-After`. This service keeps nothing between requests.
 - Without Redis nobody gets in (503). `GET /ready` says if it works, so check it after connecting one. On a server, use one with TLS (`rediss://`).
 

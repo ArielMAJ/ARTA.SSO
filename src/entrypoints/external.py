@@ -18,14 +18,14 @@ from src.services.auth import AuthService, Login
 from src.services.external_service import ExternalService
 from src.services.signup_service import SignupService
 from src.utils.projects import CurrentProject
-from src.utils.visitors import CurrentVisitor
+from src.utils.visitors import CurrentVisitor, Visitor
 
 router = APIRouter()
 CurrentUser = Annotated[User, Depends(AuthService.get_current_active_user)]
 
 
-async def _enter(project, user: User) -> ExternalOpened:
-    token, expires_at = await AuthService.start_session(project, user)
+async def _enter(project, user: User, visitor: Visitor) -> ExternalOpened:
+    token, expires_at = await AuthService.start_session(project, user, visitor)
     return ExternalOpened(access_token=token, expires_at=expires_at)
 
 
@@ -33,6 +33,7 @@ async def _enter(project, user: User) -> ExternalOpened:
 async def open_with(
     project: CurrentProject,
     given: ExternalCode,
+    visitor: CurrentVisitor,
     authorization: str = Header(""),
 ) -> ExternalOpened:
     """
@@ -47,7 +48,7 @@ async def open_with(
         given.code, given.code_verifier, given.redirect_uri, current
     )
     if opened.user:
-        return await _enter(project, opened.user)
+        return await _enter(project, opened.user, visitor)
     return ExternalOpened(
         missing=opened.missing,
         ways=opened.ways,
@@ -62,7 +63,7 @@ async def create(
 ) -> ExternalOpened:
     user = await ExternalService(project).create(given.ticket, given.send_email)
     await SignupService.tell(project, user, visitor)
-    answer = await _enter(project, user)
+    answer = await _enter(project, user, visitor)
     return answer.model_copy(update={"is_email_sent": user.is_email_sent})
 
 
@@ -73,7 +74,9 @@ async def send_code(project: CurrentProject, given: ExternalTicket) -> None:
 
 
 @router.post("/connect")
-async def connect(project: CurrentProject, given: ExternalProof) -> ExternalOpened:
+async def connect(
+    project: CurrentProject, given: ExternalProof, visitor: CurrentVisitor
+) -> ExternalOpened:
     if not given.is_one():
         raise HTTPException(422, [{"msg": "Send one proof."}])
     service = ExternalService(project)
@@ -86,7 +89,7 @@ async def connect(project: CurrentProject, given: ExternalProof) -> ExternalOpen
         user = await service.connect_with_code(given.ticket, given.email_code)
     else:
         user = await service.connect(given.ticket, given.password.strip())
-    return await _enter(project, user)
+    return await _enter(project, user, visitor)
 
 
 @router.get("")
