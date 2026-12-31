@@ -14,6 +14,23 @@ class Token(BaseModel):
     expires_at: datetime
 
 
+class OpenLoginOut(BaseModel):
+    """Where an account is open. The address isn't kept, only the place it seems to be"""
+
+    id: str
+    device: str | None
+    location: str | None
+    started_at: int | None
+    """In seconds. Missing in the logins from before this was kept"""
+    used_at: int
+    is_this: bool
+
+
+class LoginsToEnd(BaseModel):
+    this_too: bool = False
+    """Or every one except the one that is asking"""
+
+
 class VerifyTokenResponse(BaseModel):
     valid: bool
     reason: str | None = None

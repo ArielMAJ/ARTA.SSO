@@ -19,7 +19,7 @@ from src.exceptions.http_exceptions import (
     VisitException,
 )
 from src.services.access_service import AccessService
-from src.services.session_service import SessionService, SessionState
+from src.services.session_service import SessionService, SessionState, Where
 from src.services.visit_service import VisitService
 from src.utils.auth_util import (
     get_password_hash,
@@ -28,6 +28,7 @@ from src.utils.auth_util import (
 )
 from src.utils.enums import UserTypeEnum
 from src.utils.projects import CurrentProject
+from src.utils.visitors import Visitor
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
@@ -59,10 +60,14 @@ class AuthService:
         return user
 
     @staticmethod
-    async def start_session(project: Project, user: User) -> tuple[str, datetime]:
+    async def start_session(
+        project: Project, user: User, visitor: Visitor | None = None
+    ) -> tuple[str, datetime]:
         """Returns the token and when it ends. Every way to log in ends here."""
         AccessService.require_enter(project, user.email)
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=project.max_minutes)
+        now = datetime.now(timezone.utc)
+        expires_at = now + timedelta(minutes=project.max_minutes)
+        where = Where(visitor.device, visitor.location) if visitor else None
         to_encode = {
             # What it opens. The other projects refuse it
             "aud": project.id,
@@ -70,7 +75,10 @@ class AuthService:
             # Also the number, since another person can have the same email later
             "uid": user.id,
             "ver": user.session_version,
-            "jti": await SessionService.start(project, user.id),
+            "jti": await SessionService.start(
+                project, user.id, user.session_version, where
+            ),
+            "iat": now,
             "exp": expires_at,
         }
         encoded_jwt = jwt.encode(
@@ -106,7 +114,11 @@ class AuthService:
                 Config.AUTH.SECRET_KEY,
                 algorithms=[Config.AUTH.ALGORITHM],
                 audience=project.id,
-                options={"require": ["aud", "exp", "sub", "uid", "ver", "jti"]},
+                options={
+                    "require": ["aud", "exp", "sub", "uid", "ver", "jti"],
+                    # The clock of another instance can be a little ahead
+                    "verify_iat": False,
+                },
             )
         except jwt.InvalidTokenError:
             raise CredentialsException() from None
@@ -136,7 +148,8 @@ class AuthService:
             raise LoggedInElsewhereException()
         if state is not SessionState.ACTIVE:
             raise CredentialsException()
-        started_at = int(payload["exp"]) - project.max_minutes * 60
+        # The ones from before `iat` began with the time that the app had
+        started_at = int(payload.get("iat", payload["exp"] - project.max_minutes * 60))
         return Login(user, payload["jti"], started_at)
 
     @staticmethod

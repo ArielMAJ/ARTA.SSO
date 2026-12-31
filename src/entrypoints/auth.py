@@ -1,6 +1,6 @@
 from typing import Annotated, List, Union
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
 from src.configs.envs import Config
@@ -12,7 +12,9 @@ from src.schemas.auth import (
     EmailIn,
     LinkToken,
     LoginMethodsOut,
+    LoginsToEnd,
     NewPassword,
+    OpenLoginOut,
     PlaceToLogIn,
     Token,
     VerifyTokenResponse,
@@ -26,18 +28,22 @@ from src.utils.enums import UserPermissionsEnum
 from src.utils.languages import CurrentLanguage
 from src.utils.projects import CurrentProject, OwnLoginProject
 from src.utils.rate_limits import CONFIRMATION, LOGIN, RESET, ask_email
+from src.utils.visitors import CurrentVisitor
 
 router = APIRouter()
 
 MAX_EMAIL_LENGTH = 255
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
+OwnLogin = Annotated[Login, Depends(AuthService.get_current_login)]
+"""Of the person, and never of who opened the app as them"""
 
 
 @router.post("/token", response_model=Token)
 async def login_for_access_token(
     project: OwnLoginProject,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    visitor: CurrentVisitor,
 ) -> Token:
     username = form_data.username.strip().lower()
     if len(username) > MAX_EMAIL_LENGTH or "\0" in username:
@@ -48,7 +54,7 @@ async def login_for_access_token(
     )
     if not user:
         raise CredentialsException()
-    access_token, expires_at = await AuthService.start_session(project, user)
+    access_token, expires_at = await AuthService.start_session(project, user, visitor)
     return Token(access_token=access_token, token_type="bearer", expires_at=expires_at)
 
 
@@ -100,6 +106,42 @@ async def log_out(
     if login.visit:
         return await VisitService.end(project, login.id, login.visit)
     await SessionService.end(project, login.user.id, login.id)
+
+
+@router.get("/logins")
+async def get_logins(project: CurrentProject, login: OwnLogin) -> list[OpenLoginOut]:
+    """Where the account is open in this app, for the person to recognize each one."""
+    user = login.user
+    return [
+        OpenLoginOut(
+            id=one.id,
+            device=one.where.device,
+            location=one.where.location,
+            started_at=one.started_at,
+            used_at=one.used_at,
+            is_this=one.id == login.id,
+        )
+        for one in await SessionService.all_of(project, user.id, user.session_version)
+    ]
+
+
+@router.delete("/logins/{login_id}", status_code=204)
+async def end_login(
+    project: CurrentProject,
+    login: OwnLogin,
+    login_id: Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")],
+) -> None:
+    """One of the same account. Of any other, or already ended, nothing happens."""
+    await SessionService.end(project, login.user.id, login_id)
+
+
+@router.post("/logins/end", status_code=204)
+async def end_logins(
+    project: CurrentProject, login: OwnLogin, which: LoginsToEnd
+) -> None:
+    user = login.user
+    but = None if which.this_too else login.id
+    await SessionService.end_all(project, user.id, user.session_version, but)
 
 
 @router.get("/verify-token", response_model=VerifyTokenResponse)

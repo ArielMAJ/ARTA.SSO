@@ -17,6 +17,7 @@ from src.schemas.projects import (
     Access,
     AccountOut,
     ChangeOut,
+    Duration,
     KeyOut,
     NewKeyOut,
     ProjectChange,
@@ -36,6 +37,10 @@ from src.services.visit_service import VisitService
 MOST_KEYS = 5
 NEWEST = 20
 MOST_ACCOUNTS = 50
+DAY = 24 * 60
+IDLE = range(5, 90 * DAY + 1)
+"""In minutes, without using the app"""
+LONGEST = 365 * DAY
 
 
 class ProjectService:
@@ -62,6 +67,11 @@ class ProjectService:
                     emails=app.allowed_emails,
                     max_accounts=app.max_accounts,
                     max_online=app.max_online,
+                ),
+                duration=Duration(
+                    idle_minutes=app.idle_minutes,
+                    max_minutes=app.max_minutes,
+                    one_login=app.one_login,
                 ),
                 allows_visits=app.allows_visits,
                 accounts=accounts[app.id],
@@ -110,6 +120,8 @@ class ProjectService:
         if WITH_REDIRECT & set(new.methods) and not redirects:
             raise WrongApp("redirects", "These logins have nowhere to go back to")
         access = _checked(new.access) if new.access else {}
+        if new.duration:
+            _check_duration(new.duration)
         methods = list(app.login_methods)
         details = (app.name, app.app_url, app.redirect_uris, app.login_url)
         await AppService.set_details(
@@ -124,6 +136,8 @@ class ProjectService:
             await app.update(**access)
             await remember(app, new.by, "access")
             await _give_places_back(app)
+        if new.duration:
+            await _set_duration(app, new.duration, new.by)
 
     @staticmethod
     async def turn(app: App, is_active: bool, by: str) -> None:
@@ -186,6 +200,29 @@ async def _give_places_back(app: App) -> None:
     people = await User.get_all(User.id.in_(ids)) if ids else []
     left = [one.id for one in people if not AccessService.can_enter(project, one.email)]
     await SessionService.give_places_back(project, left)
+
+
+def _check_duration(new: Duration) -> None:
+    if new.idle_minutes not in IDLE:
+        raise WrongApp("idle", "Without use, from 5 minutes to 90 days")
+    if not new.idle_minutes <= new.max_minutes <= LONGEST:
+        raise WrongApp("longest", "At most a year, and not less than without use")
+
+
+async def _set_duration(app: App, new: Duration, by: str) -> None:
+    values = new.model_dump()
+    before = {name: getattr(app, name) for name in values}
+    if before == values:
+        return
+    project = app.as_project()
+    await app.update(**values)
+    # The backoffice writes the times in the language of the person
+    said = (" ".join(str(int(one)) for one in x.values()) for x in (before, values))
+    await remember(app, by, "duration", " > ".join(said))
+    if before["one_login"] != new.one_login:
+        # Saved first: a login that starts meanwhile is already with the new name
+        await db.session.commit()
+        await SessionService.end_everyone(project)
 
 
 def _checked(new: Access) -> dict:

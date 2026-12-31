@@ -42,6 +42,14 @@ class Access(_Given):
     max_online: int | None = None
 
 
+class Duration(_Given):
+    """How long a login works, and how many each account can have"""
+
+    idle_minutes: int
+    max_minutes: int
+    one_login: bool
+
+
 class ProjectChange(ByIn):
     name: Text
     url: Text
@@ -50,6 +58,8 @@ class ProjectChange(ByIn):
     login_url: Text = ""
     access: Access | None = None
     """Stays as it is when it is missing, as from an older backoffice"""
+    duration: Duration | None = None
+    """The same"""
 
 
 class AccountsIn(_Given):
@@ -89,6 +99,7 @@ class ProjectOut(BaseModel):
     redirects: list[str]
     login_url: str
     access: Access
+    duration: Duration
     allows_visits: bool
     accounts: int
     online: int
