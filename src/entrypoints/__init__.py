@@ -8,6 +8,7 @@ from src.entrypoints import (
     connections,
     external,
     monitoring,
+    passkeys,
     projects,
     random_response,
     root_response,
@@ -38,6 +39,12 @@ router.include_router(
     external.router,
     prefix="/auth/external",
     tags=["External logins"],
+    dependencies=[Depends(requests_limit_dependency), Depends(project_dependency)],
+)
+router.include_router(
+    passkeys.router,
+    prefix="/auth",
+    tags=["Passkeys, and confirming who is there"],
     dependencies=[Depends(requests_limit_dependency), Depends(project_dependency)],
 )
 router.include_router(

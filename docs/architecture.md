@@ -189,6 +189,39 @@ Only the site has the keys of Google, Apple and GitHub, and what they answer nev
 token, and the site asks it who the person is, once. Apple answers with a form of its own site, so
 that is the only form from outside that is accepted, and only with the cookie.
 
+### With a face, a finger or the code of a device
+
+A passkey (WebAuthn). The device makes a key for the site of the app and never gives it to anyone. Here there is only its
+public half, which opens nothing. What the device looks at, such as the face, never leaves it.
+
+```mermaid
+sequenceDiagram
+    actor Person
+    participant Page as Page of the app
+    participant App as Server of the app
+    participant SSO as ARTA.SSO
+    participant Redis
+    Person->>Page: log in with Face ID
+    Page->>App: begin
+    App->>SSO: POST /auth/passkeys/login/options
+    SSO->>Redis: something random to sign, for 5 minutes
+    SSO-->>Page: what to sign, and for which site
+    Page->>Person: the window of the phone or of the browser
+    Person-->>Page: the face, and the device signs
+    Page->>App: what was signed
+    App->>SSO: POST /auth/passkeys/login
+    SSO->>Redis: take it, as it works once
+    SSO->>SSO: check the site, the face, and the signature with the public key
+    SSO-->>App: token
+```
+
+The browser only signs for the site where the person is, so a false page gets nothing that works here. The site is the
+`app_url` of the app. Changing its domain means that everyone has to add their passkeys again. Only the apps with accounts of their own have them.
+
+Adding one, or choosing another password inside the app, needs to know that the person is there, as a login can last for
+months. A login or a confirmation of the last 10 minutes is enough. `/auth/confirmation` says how to confirm: a passkey, the
+password, or a code sent to the email. It only counts in the login that did it.
+
 ### Programs that act for a person
 
 An assistant that uses MCP, for example. The server of the app speaks OAuth 2.1 with the program and shows the page, and
@@ -241,6 +274,8 @@ erDiagram
     signing_keys
     users ||--o{ identities : "opened with"
     apps ||--o{ identities : "in this app"
+    users ||--o{ passkeys : "face, finger or code"
+    apps ||--o{ passkeys : "in this app"
     apps ||--o{ app_changes : "what the backoffice changed"
     users |o--o{ app_changes : did
     users ||--o{ connections : agreed
@@ -258,6 +293,8 @@ erDiagram
 | `login:external:{hash}` | An app that waits for Google, Apple or GitHub, for 10 minutes |
 | `login:someone:{hash}` | Who Google, Apple or GitHub said that it is, for 1 minute |
 | `login:ticket:{hash}` | An account of ARTA, Google, Apple or GitHub that waits for the password of the account of the app, for 10 minutes |
+| `login:passkey:{hash}` | What a device was asked to sign, for what and by which login, for 5 minutes |
+| `login:confirmed:{hash}`, `login:confirm-code:{hash}` | That the person confirmed who they are in one login, for 10 minutes, and the code sent to their email for that |
 | `login:connection-request:{hash}`, `login:connection-code:{hash}` | A program that waits for the answer of a person, for 15 minutes, and what the answer is worth, for 1 minute |
 | `login:access:{hash}` | Lets an app ask who the person is, for 10 minutes |
 

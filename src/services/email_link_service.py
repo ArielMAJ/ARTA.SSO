@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import insert
 from src.configs.projects import Project
 from src.database.models.email_tokens import EmailToken
 from src.database.models.identities import Identity
+from src.database.models.passkeys import Passkey
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
     EmailNotSentException,
@@ -131,6 +132,7 @@ class EmailLinkService:
             await db.session.execute(
                 delete(Identity).where(Identity.user_id == user_id)
             )
+            await db.session.execute(delete(Passkey).where(Passkey.user_id == user_id))
         await db.session.execute(
             update(User)
             .where(User.id == user_id)

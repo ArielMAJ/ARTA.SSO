@@ -108,6 +108,15 @@
         ]
       },
       {
+        "title": "Rostro, huella o código del dispositivo",
+        "text": [],
+        "list": [
+          "Si activa esta opción en una aplicación, su dispositivo crea una clave para ella. Conservamos solo la parte pública, que no abre nada, con el tipo de dispositivo y cuándo se usó.",
+          "Su rostro y su huella nunca salen del dispositivo. Solo recibimos la confirmación.",
+          "Se elimina con la cuenta o cuando quita el dispositivo en ella."
+        ]
+      },
+      {
         "title": "En su navegador",
         "text": [
           "Usamos solo cookies estrictamente necesarias: una para su sesión, una para su idioma y una mientras una aplicación espera su acceso. La preferencia de modo claro u oscuro se almacena en su navegador."
@@ -147,7 +156,7 @@
     ],
     "contact_title": "Contacto",
     "contact_text": "Para consultas sobre sus datos o esta política:",
-    "updated": "Última actualización: 25 de diciembre de 2026."
+    "updated": "Última actualización: 31 de diciembre de 2026."
   },
   "errors": {
     "credentials": "Correo o contraseña no válidos.",

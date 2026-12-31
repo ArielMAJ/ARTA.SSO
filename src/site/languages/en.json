@@ -108,6 +108,15 @@
         ]
       },
       {
+        "title": "Face, fingerprint or device code",
+        "text": [],
+        "list": [
+          "If you turn this on in an application, your device creates a key for it. We keep only the public part, which opens nothing, with the type of device and when it was used.",
+          "Your face and fingerprint never leave your device. We only receive the confirmation.",
+          "This is deleted with the account or when you remove the device there."
+        ]
+      },
+      {
         "title": "In your browser",
         "text": [
           "We use only strictly necessary cookies: one for your session, one for your language, and one while an application waits for your login. Your light or dark mode preference is stored in your browser."
@@ -147,7 +156,7 @@
     ],
     "contact_title": "Contact",
     "contact_text": "For questions about your data or this policy:",
-    "updated": "Last updated on December 25, 2026."
+    "updated": "Last updated on December 31, 2026."
   },
   "errors": {
     "credentials": "Invalid email or password.",
