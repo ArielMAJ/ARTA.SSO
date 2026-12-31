@@ -14,9 +14,9 @@ from src.configs.projects import LoginMethod, Project
 from src.exceptions.http_exceptions import (
     CodeOverException,
     ConfirmFirstException,
-    CredentialsException,
     EmailNotSentException,
     EmailsNotAvailableException,
+    WrongCodeException,
     WrongPasswordException,
 )
 from src.schemas.passkeys import ConfirmationIn, Way
@@ -109,7 +109,7 @@ class ConfirmationService:
         if right < 0:
             raise CodeOverException()
         if not right:
-            raise CredentialsException()
+            raise WrongCodeException()
 
     @property
     def _has_password(self) -> bool:

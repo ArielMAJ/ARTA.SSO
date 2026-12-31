@@ -277,3 +277,13 @@ class ConfirmFirstException(HTTPException):
             status_code=status.HTTP_403_FORBIDDEN,
             detail=[{"type": "confirm", "msg": "Confirm that it is you first."}],
         )
+
+
+class WrongCodeException(HTTPException):
+    """Not a 401, as the login of who wrote it goes on."""
+
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=[{"type": "wrong_code", "msg": "This isn't the code."}],
+        )

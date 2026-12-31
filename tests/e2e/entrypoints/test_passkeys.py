@@ -442,7 +442,7 @@ async def test_each_way_to_confirm(shop, email, outbox, old_logins, monkeypatch)
     fourth = await shop.token(email)
     assert why(await confirm(fourth, email_code=code)) == "code_over"
     wrong = f"{(int(code) + 1) % 10**6:06}"
-    assert (await confirm(third, email_code=wrong)).status_code == 401
+    assert why(await confirm(third, email_code=wrong)) == "wrong_code"
     assert (
         await confirm(third, email_code=f"{code[:3]} {code[3:]}")
     ).status_code == 204
@@ -454,7 +454,7 @@ async def test_each_way_to_confirm(shop, email, outbox, old_logins, monkeypatch)
     code = outbox.emails[-1]["code"]
     wrong = f"{(int(code) + 1) % 10**6:06}"
     codes = [(await confirm(fourth, email_code=wrong)).status_code for _ in range(5)]
-    assert codes == [401] * 5
+    assert codes == [403] * 5
     assert why(await confirm(fourth, email_code=code)) == "code_over"
     assert not await is_confirmed(fourth)
 
