@@ -254,6 +254,23 @@ The token says who the person is, and Redis (`REDIS_URL`) says in every request 
 - Redis also counts the tries, so the limits are the same for any number of instances. Between two emails of the same kind that someone asks for there is at least one minute (`EMAIL_WAIT_SECONDS`), except when the last one could not be sent. The answer is a 429 with `"type": "email_too_soon"` and `Retry-After`. This service keeps nothing between requests.
 - Without Redis nobody gets in (503). `GET /ready` says if it works, so check it after connecting one. On a server, use one with TLS (`rediss://`).
 
+## Passkeys
+
+Face ID, a finger or the code of a device, instead of a password. For the apps of the backoffice, in the site of their address (`app_url`). The page talks with the browser, and the server of the app passes here what it said:
+
+| Endpoint | What |
+| --- | --- |
+| `POST /auth/passkeys/login/options`, `POST /auth/passkeys/login` | Logs in. The first one gives what `navigator.credentials.get()` needs, and the second one receives what it gave |
+| `POST /auth/passkeys/options`, `POST /auth/passkeys` | Adds one, with `navigator.credentials.create()`. The owner receives the email `login-connected` |
+| `GET /auth/passkeys`, `DELETE /auth/passkeys/{id}` | The ones of the account, at most 20, and removing one |
+| `GET /auth/confirmation` | If the person logged in or confirmed who they are in the last 10 minutes, and how they can do it |
+| `POST /auth/confirmation` | Confirms, with one of `passkey` (after `/auth/confirmation/options`), `password` or `email_code` (after `/auth/confirmation/code`) |
+| `POST /auth/password` | Another password, without a link. Ends every login, and answers with a new one |
+
+- Adding a passkey and changing the password answer 403 with `"type": "confirm"` when the person has to confirm who they are first.
+- A passkey is never the only way to log in, so removing it never closes the account.
+- What doesn't work answers 400 with `"type": "passkey"`, always the same. Only the log says why.
+
 ## Emails
 
 When an email can't be sent, the answer is a 503 with the type `email_not_sent`, for the app to say it. A new account is created anyway, and answers with `is_email_sent: false`. Asking for a new password gives that error only when ARTA.Notifications doesn't answer, which is checked before looking for the account. A failure after that only goes to the log, as saying it would show who has an account.

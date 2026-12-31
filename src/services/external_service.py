@@ -22,6 +22,7 @@ from src.configs.envs import Config
 from src.configs.projects import LoginMethod, Project
 from src.database.models.apps import App
 from src.database.models.identities import Identity
+from src.database.models.passkeys import Passkey
 from src.database.models.user_types import UserType
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
@@ -405,6 +406,7 @@ class ExternalService:
         account to wait for its owner. What opened it before doesn't open it anymore.
         """
         await db.session.execute(delete(Identity).where(Identity.user_id == user.id))
+        await db.session.execute(delete(Passkey).where(Passkey.user_id == user.id))
         await EmailLinkService.forget_links(user.id)
         await user.update(
             password=NO_PASSWORD,

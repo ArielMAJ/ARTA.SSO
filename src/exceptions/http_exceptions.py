@@ -251,3 +251,39 @@ class ConnectionRefusedException(HTTPException):
             status_code=status_code,
             detail=[{"type": why, "msg": "This connection doesn't work."}],
         )
+
+
+class InvalidPasskeyException(HTTPException):
+    """The same for any reason, which only the log says."""
+
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=[{"type": "passkey", "msg": "This passkey doesn't work here."}],
+        )
+
+
+class TooManyPasskeysException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=[{"type": "too_many", "msg": "Remove one before adding another."}],
+        )
+
+
+class ConfirmFirstException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=[{"type": "confirm", "msg": "Confirm that it is you first."}],
+        )
+
+
+class WrongCodeException(HTTPException):
+    """Not a 401, as the login of who wrote it goes on."""
+
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=[{"type": "wrong_code", "msg": "This isn't the code."}],
+        )
